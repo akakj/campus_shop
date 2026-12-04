@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+*.tar
+.DS_Store
+
+# Exported Docker image
+ilp_submission_image.tar
+
+# Environment variables
+.env

@@ -1,0 +1,15 @@
+{
+  "manifestNo": "a1000000-0000-4000-8000-000000000001",
+  "carrier": {
+    "carrierId": "b2000000-0000-4000-8000-000000000001",
+    "name": "Final Check Carrier",
+    "contactEmail": "checks@example.com"
+  },
+  "dispatchDate": "2026-11-20",
+  "originWarehouse": "EDI-01",
+  "parcels": [
+    { "tariffCode": "TRF-1", "weightKg": 2.5 },
+    { "tariffCode": "TRF-2", "weightKg": 0.8 }
+  ],
+  "carrierInternalNotes": "Preserve this field and the exact formatting."
+}
