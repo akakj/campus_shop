@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.Objects;
 import java.util.concurrent.*;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -63,18 +64,21 @@ class ConcurrentRegistrationTest {
             // treated as evidence of correct duplicate rejection.
         };
 
-        ExecutorService workers = Executors.newFixedThreadPool(2);
         boolean firstAccepted;
         boolean secondAccepted;
-        try {
-            Future<Boolean> first = workers.submit(submit);
-            Future<Boolean> second = workers.submit(submit);
-            firstAccepted = first.get(10, TimeUnit.SECONDS);
-            secondAccepted = second.get(10, TimeUnit.SECONDS);
-        } finally {
-            workers.shutdownNow();
-            assertThat(workers.awaitTermination(5, TimeUnit.SECONDS))
-                    .as("registration workers terminated").isTrue();
+
+        try (ExecutorService workers = Executors.newFixedThreadPool(2)) {
+            try {
+                Future<Boolean> first = workers.submit(submit);
+                Future<Boolean> second = workers.submit(submit);
+
+                firstAccepted = first.get(10, TimeUnit.SECONDS);
+                secondAccepted = second.get(10, TimeUnit.SECONDS);
+            } finally {
+                workers.shutdownNow();
+                assertThat(workers.awaitTermination(5, TimeUnit.SECONDS))
+                        .as("registration workers terminated").isTrue();
+            }
         }
 
         verify(f.shipments, times(2)).manifestExists(manifest.manifestNo());
@@ -108,12 +112,18 @@ class ConcurrentRegistrationTest {
     @SuppressWarnings("unchecked")
     private Map<String, ShipmentItem> indexItems() {
         return Map.copyOf((Map<String, ShipmentItem>)
-                ReflectionTestUtils.getField(f.shipments, "items"));
+                Objects.requireNonNull(
+                        ReflectionTestUtils.getField(f.shipments, "items"),
+                        "Shipment items map must not be null"
+                ));
     }
 
     @SuppressWarnings("unchecked")
     private Map<String, byte[]> archiveObjects() {
         return Map.copyOf((Map<String, byte[]>)
-                ReflectionTestUtils.getField(f.archive, "objects"));
+                Objects.requireNonNull(
+                        ReflectionTestUtils.getField(f.archive, "objects"),
+                        "Archive objects map must not be null"
+                ));
     }
 }

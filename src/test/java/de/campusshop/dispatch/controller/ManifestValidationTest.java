@@ -36,7 +36,7 @@ class ManifestValidationTest {
             default -> body;
         };
         if (kind.equals("missing")) owner.remove(field); else owner.putNull(field);
-        reject(body, "VALIDATION_FAILED");
+        reject(body);
     }
 
     static Stream<Arguments> blankStrings() {
@@ -54,7 +54,7 @@ class ManifestValidationTest {
             default -> body;
         };
         owner.put(field, value);
-        reject(body, "VALIDATION_FAILED");
+        reject(body);
     }
 
     @ParameterizedTest(name = "FR1: invalid weight {0}")
@@ -62,7 +62,7 @@ class ManifestValidationTest {
     void nonPositiveWeightIsRejected(String weight) throws Exception {
         ObjectNode body = f.manifest();
         ((ObjectNode) body.get("parcels").get(0)).put("weightKg", new BigDecimal(weight));
-        reject(body, "VALIDATION_FAILED");
+        reject(body);
     }
 
     @Test void smallPositiveWeightIsAccepted() throws Exception {
@@ -82,7 +82,7 @@ class ManifestValidationTest {
             case "bad-date" -> body.put("dispatchDate", "not-a-date");
             default -> throw new AssertionError(variant);
         }
-        reject(body, "VALIDATION_FAILED");
+        reject(body);
     }
 
     @Test
@@ -108,12 +108,14 @@ class ManifestValidationTest {
         verifyNoInteractions(f.shipments, f.archive, f.tariffs);
     }
 
-    private void reject(ObjectNode body, String code) throws Exception {
-        f.mvc.perform(post("/dispatch/manifests").contentType("application/json")
+    private void reject(ObjectNode body) throws Exception {
+        f.mvc.perform(post("/dispatch/manifests")
+                        .contentType("application/json")
                         .content(f.json.writeValueAsBytes(body)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errorCode").value(code))
+                .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
                 .andExpect(jsonPath("$.path").value("/dispatch/manifests"));
+
         verifyNoInteractions(f.shipments, f.archive, f.tariffs);
     }
 }

@@ -28,10 +28,13 @@ class RegistrationAdditionalTest {
     @AfterEach void tearDown() { f.close(); }
 
     @Test void roundsEachParcelBeforeSumming() throws Exception {
-        when(f.tariffs.findTariff("TINY")).thenReturn(Optional.of(tariff("TINY", "0.005", "0", "0")));
+        when(f.tariffs.findTariff("TINY")).thenReturn(Optional.of(tariff("TINY",
+                "0.005", "0")));
         ObjectNode body = f.manifest();
-        body.putArray("parcels").addObject().put("tariffCode", "TINY").put("weightKg", 1);
-        body.withArray("parcels").addObject().put("tariffCode", "TINY").put("weightKg", 1);
+        body.putArray("parcels").addObject().put("tariffCode", "TINY").put(
+                "weightKg", 1);
+        body.withArray("parcels").addObject().put("tariffCode", "TINY").put(
+                "weightKg", 1);
         ShipmentRecord result = register(body);
         assertThat(result.parcels()).extracting(ParcelCharge::charge)
                 .containsExactly(new BigDecimal("0.01"), new BigDecimal("0.01"));
@@ -42,7 +45,8 @@ class RegistrationAdditionalTest {
 
     @Test void allUnknownTariffsStillProduceARegisteredShipment() throws Exception {
         ObjectNode body = f.manifest();
-        body.withArray("parcels").addObject().put("tariffCode", "UNKNOWN").put("weightKg", 2);
+        body.withArray("parcels").addObject().put("tariffCode", "UNKNOWN").put(
+                "weightKg", 2);
         // Exercise HTTP 201 as well as the service-level fields.
         JsonNode response = f.postCreated(body);
         ShipmentRecord result = f.json.treeToValue(response, ShipmentRecord.class);
@@ -56,11 +60,15 @@ class RegistrationAdditionalTest {
     }
 
     @Test void unknownMiddleParcelDoesNotPreventLaterPricing() throws Exception {
-        when(f.tariffs.findTariff("KNOWN")).thenReturn(Optional.of(tariff("KNOWN", "1", "2", "0")));
+        when(f.tariffs.findTariff("KNOWN")).thenReturn(Optional.of(tariff("KNOWN", "1",
+                "2")));
         ObjectNode body = f.manifest();
-        body.putArray("parcels").addObject().put("tariffCode", "KNOWN").put("weightKg", 1);
-        body.withArray("parcels").addObject().put("tariffCode", "UNKNOWN").put("weightKg", 5);
-        body.withArray("parcels").addObject().put("tariffCode", "KNOWN").put("weightKg", 2);
+        body.putArray("parcels").addObject().put("tariffCode", "KNOWN").put(
+                "weightKg", 1);
+        body.withArray("parcels").addObject().put("tariffCode", "UNKNOWN").put(
+                "weightKg", 5);
+        body.withArray("parcels").addObject().put("tariffCode", "KNOWN").put(
+                "weightKg", 2);
         ShipmentRecord result = register(body);
         assertThat(result.parcelCount()).isEqualTo(3);
         assertThat(result.parcels()).extracting(ParcelCharge::parcelNo).containsExactly(1, 2, 3);
@@ -176,7 +184,8 @@ class RegistrationAdditionalTest {
         assertThat(parcel.charge()).isNull();
     }
 
-    private static Tariff tariff(String code, String base, String rate, String surcharge) {
-        return new Tariff(code, "Test", new BigDecimal(base), new BigDecimal(rate), new BigDecimal(surcharge));
+    private static Tariff tariff(String code, String base, String rate) {
+        return new Tariff(code, "Test", new BigDecimal(base),
+                new BigDecimal(rate), BigDecimal.ZERO);
     }
 }
